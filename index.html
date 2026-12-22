@@ -381,9 +381,15 @@ body.cols-3 .plate .st { font-size: 12.5px; } body.cols-3 .plate .slogan { font-
 .rank.r2 { background: linear-gradient(135deg, #f1f4f7, #a9b4bd); border-color: #8e979d; color: #2a2f33; }
 .rank.r3 { background: linear-gradient(135deg, #f2c49a, #b5713a); border-color: #9c6431; color: #3b2108; }
 .trip-name { font-weight: 700; font-size: 16px; }
+.trip-open { all: unset; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.trip-open::before { content: "\25B8"; transition: transform .15s; } .trip-open[aria-expanded="true"]::before { transform: rotate(90deg); }
+.trip-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.standings tr.trip-plates td { padding: 4px 14px 16px; }
+.done-grid.trip-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 8px; }
+@media (max-width: 560px) { .done-grid.trip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .trip-sub { font-size: 12.5px; color: var(--ink-soft); }
 .live { display: inline-block; font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); border: 1px solid color-mix(in srgb, var(--good) 60%, transparent); border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
-.standings tr.current td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.standings tr.current td, .standings tr.current + tr.trip-plates td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .dates { font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; }
 .score { font-family: var(--font-hud); font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; }
 .score small { font-size: 15px; color: var(--ink-soft); font-weight: 500; }
@@ -1486,7 +1492,7 @@ function ranked() {
   rows.sort((a, b) => b.plates.length - a.plates.length || (a.end || Infinity) - (b.end || Infinity));
   return rows;
 }
-let pendingDelete = null;
+let pendingDelete = null, openTrip = null;   // openTrip: id of the trip whose plates are shown
 function renderTrips() {
   const rows = ranked();
   $("tripsMeta").textContent = `${state.history.length} logged trip${state.history.length === 1 ? "" : "s"} · ranked by plates found`;
@@ -1497,15 +1503,17 @@ function renderTrips() {
     const act = t.current ? "" : `<button type="button" class="del ${pendingDelete === t.id ? "sure" : ""}" data-del="${t.id}">${pendingDelete === t.id ? "Tap again to delete" : "Delete"}</button>`;
     return `<tr class="${t.current ? "current" : ""}">
       <td><span class="rank ${i < 3 && n ? "r" + (i + 1) : ""}">${i + 1}</span></td>
-      <td><span class="trip-name">${esc(t.name)}</span>${t.current ? '<span class="live">In progress</span>' : ""}${sub ? `<div class="trip-sub">${esc(sub)}</div>` : ""}</td>
+      <td><span class="trip-name">${esc(t.name)}</span>${t.current ? '<span class="live">In progress</span>' : ""}${sub ? `<div class="trip-sub">${esc(sub)}</div>` : ""}${n ? `<div><button type="button" class="trip-open" data-trip-open="${t.id}" aria-expanded="${openTrip === t.id}">${openTrip === t.id ? "Hide" : "Show"} plates</button></div>` : ""}</td>
       <td class="dates dates-col">${dateRange(t.start, t.end)}</td>
       <td class="num-col"><span class="score">${n}<small>/${total}</small></span></td>
       <td class="bar-col"><div class="bar" title="${pct}%"><i style="width:${pct}%"></i></div></td>
       <td class="act">${act}</td>
-    </tr>`;
+    </tr>${openTrip === t.id && n ? `<tr class="trip-plates"><td colspan="6"><div class="done-grid trip-grid">${t.plates.filter(a => BY[a]).map(a => `<div class="dp">${plateHTML(BY[a], true)}<div class="dp-t">${esc(BY[a].name)}</div></div>`).join("")}</div></td></tr>` : ""}`;
   }).join("");
 }
 document.addEventListener("click", e => {
+  const o = e.target.closest("[data-trip-open]");
+  if (o) { openTrip = openTrip === o.dataset.tripOpen ? null : o.dataset.tripOpen; renderTrips(); return; }
   const d = e.target.closest("[data-del]");
   if (!d) return;
   if (pendingDelete === d.dataset.del) {
