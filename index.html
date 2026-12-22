@@ -302,6 +302,26 @@ body.cols-3 .plate .serial { font-size: clamp(34px, 5.2vw, 52px); }
 .plate .slogan { font-family: "Overpass", var(--font-body); font-weight: 600; font-style: italic; font-size: 10px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.cols-3 .plate .st { font-size: 12.5px; } body.cols-3 .plate .slogan { font-size: 11.5px; }
 .plate .stripe { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--pac); }
+/* real-looking plates (Settings → Plate style) */
+.plate.real { container-type: inline-size; background: var(--rbg); padding: 3.5% 5% 3%; grid-template-rows: auto 1fr auto;
+  box-shadow: inset 0 0 0 1.5px var(--rbord), inset 0 0 0 4px rgba(255,255,255,.35), 0 10px 22px -12px rgba(0, 10, 30, .7); }
+.plate.real.has-l { padding-left: 11%; } .plate.real.has-r { padding-right: 11%; }
+.plate.real .bolt { top: 6%; background: radial-gradient(circle at 35% 35%, #f4f4f4, #9aa0a6 70%); box-shadow: 0 0 0 1px rgba(0,0,0,.18); }
+.plate.real .bolt.l { left: 20%; } .plate.real .bolt.r { right: 20%; }
+.rp-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rp-head, .rp-serial, .rp-bot { position: relative; z-index: 1; min-width: 0; }
+.rp-top { font-family: "Overpass", var(--font-body); font-weight: 800; font-size: 4.6cqw; line-height: 1; letter-spacing: .08em; text-transform: uppercase; color: var(--rnc); opacity: .9; }
+.rp-name { font-family: "Overpass", var(--font-body); font-weight: 800; font-size: 9.5cqw; line-height: 1.05; letter-spacing: .06em; color: var(--rnc); white-space: nowrap; }
+.rp-name.long { font-size: 7cqw; letter-spacing: .03em; }
+.rp-name.script { font-family: "Snell Roundhand", "Brush Script MT", "Segoe Script", "Apple Chancery", cursive; font-style: italic; font-weight: 700; font-size: 12cqw; letter-spacing: 0; line-height: 1; }
+.rp-name.script.long { font-size: 9.5cqw; }
+.rp-name[style*="background"] { margin: -1% -6% 0; padding: .5% 0; }
+.rp-serial { align-self: center; display: flex; align-items: center; justify-content: center; gap: 1.5cqw; color: var(--pfg); white-space: nowrap;
+  font-family: var(--font-display); font-weight: 800; font-size: 24cqw; line-height: .95; letter-spacing: .03em; font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgba(255,255,255,.35), 0 -1px 0 rgba(0,0,0,.25); }
+.rp-serial.long { font-size: 20cqw; }
+.rp-sep { display: inline-flex; width: .5em; height: .5em; } .rp-sep svg { width: 100%; height: 100%; }
+.rp-bot { font-family: "Overpass", var(--font-body); font-weight: 700; font-style: italic; font-size: 5cqw; line-height: 1.1; color: var(--rnc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.1em; }
 .plate .teams { position: absolute; top: 24px; bottom: 20px; display: flex; flex-direction: column; justify-content: center; gap: 3px; z-index: 1; }
 .plate .teams.left { left: 9px; align-items: flex-start; }
 .plate .teams.right { right: 9px; align-items: flex-end; }
@@ -655,6 +675,7 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; -
 <script src="learn.js"></script>
 <script src="shapes.js"></script>
 <script src="maps.js"></script>
+<script src="realplates.js"></script>
 <dialog class="info-dlg" id="infoDlg" aria-labelledby="infoTitle"></dialog>
 <dialog class="info-dlg new-dlg" id="newDlg" aria-labelledby="newTitle">
   <form method="dialog" id="newForm">
@@ -718,6 +739,13 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; -
         <button type="button" class="hdr-opt" data-icon="wagon"><img src="icons/wagon-180.png" alt="">Wagon</button>
         <button type="button" class="hdr-opt" data-icon="ridge"><img src="icons/ridge-180.png" alt="">Blue Ridge</button>
         <button type="button" class="hdr-opt" data-icon="light"><img src="icons/light-180.png" alt="">Green light</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <div><div class="set-name">Plate style</div><div class="set-desc">Real shows each state's current standard plate (2026 designs): its colors, slogan and serial style. Classic shows the simple game plates.</div></div>
+      <div class="seg" role="group" aria-label="Plate style">
+        <button type="button" class="seg-btn" data-pstyle="classic">Classic</button>
+        <button type="button" class="seg-btn" data-pstyle="real">Real</button>
       </div>
     </div>
     <div class="set-row">
@@ -929,6 +957,8 @@ ui.show = "all";      // plates grid: "all" | "left" (only the ones not found ye
 try { if (localStorage.getItem("plate-hunt-show") === "left") ui.show = "left"; } catch (e) {}
 ui.scope = "trip";    // what counts as found: "trip" (this trip) | "all" (this trip plus every logged trip)
 try { if (localStorage.getItem("plate-hunt-scope") === "all") ui.scope = "all"; } catch (e) {}
+ui.pstyle = "classic";   // plate look: "classic" | "real"
+try { if (localStorage.getItem("plate-hunt-pstyle") === "real") ui.pstyle = "real"; } catch (e) {}
 ui.tap = "capture";   // what tapping an uncaptured plate does: "capture" | "details"
 try { if (localStorage.getItem("plate-hunt-tap") === "details") ui.tap = "details"; } catch (e) {}
 try { ui.cols = localStorage.getItem("plate-hunt-cols") === "3" ? 3 : 4; ui.home = localStorage.getItem("plate-hunt-home") || ""; } catch (e) {}
@@ -957,6 +987,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 
 function plateHTML(s, plain) {
   const L = plain ? "" : teamCol(s.abbr, "nfl"), R = plain ? "" : teamCol(s.abbr, "nhl");
+  if (ui.pstyle === "real") { const r = realPlateHTML(s, L, R); if (r) return r; }
   return `<div class="plate ${L ? "has-l" : ""} ${R ? "has-r" : ""}" style="--pbg:${s.bg};--pfg:${s.fg};--pac:${s.ac}">${L}${R}
     <span class="bolt l"></span><span class="bolt r"></span>
     <div class="st">${esc(s.name)}</div>
@@ -1134,6 +1165,7 @@ function syncSettings() {
   const icon = (() => { try { return localStorage.getItem("plate-hunt-icon") || "wagon"; } catch (e) { return "wagon"; } })();
   document.querySelectorAll("[data-icon]").forEach(b => b.setAttribute("aria-pressed", b.dataset.icon === icon));
   document.querySelectorAll("[data-tap]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tap === ui.tap));
+  document.querySelectorAll("[data-pstyle]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pstyle === ui.pstyle));
   const h = ui.homeLoc;
   $("homeDesc").textContent = h ? `Home: ${h.place}, ${h.st} (${h.zip}). Saved only on this device.` : "Each plate's details will show how far it is from home. Saved only on this device.";
   if (h && document.activeElement !== $("zipIn")) $("zipIn").value = h.zip;
@@ -1363,6 +1395,8 @@ document.addEventListener("click", e => {
   if (e.target.closest("#gearBtn")) { syncSettings(); renderTrips(); $("setDlg").showModal(); return; }
   if (e.target.closest("[data-close-set]") || e.target === $("setDlg")) { $("setDlg").close(); return; }
   if (e.target.closest("#hudToggle")) { ui.hudOpen = !ui.hudOpen; try { localStorage.setItem("plate-hunt-hud-open", ui.hudOpen ? "1" : "0"); } catch (err) {} render(); return; }
+  const ps = e.target.closest("[data-pstyle]");
+  if (ps) { ui.pstyle = ps.dataset.pstyle; try { localStorage.setItem("plate-hunt-pstyle", ui.pstyle); } catch (err) {} syncSettings(); render(); return; }
   const hb = e.target.closest("[data-header]");
   if (hb) { ui.header = hb.dataset.header; try { localStorage.setItem("plate-hunt-header", ui.header); } catch (err) {} syncSettings(); render(); return; }
   if (e.target.closest("#logoSwitch")) {
