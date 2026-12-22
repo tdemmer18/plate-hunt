@@ -997,6 +997,13 @@ function plateHTML(s, plain) {
   </div>`;
 }
 
+// Map tile colors: the real plate's background, serial and header colors in Real style.
+function tileColors(s) {
+  const p = ui.pstyle === "real" && REAL_PLATES[s.abbr];
+  if (!p) return `--pbg:${s.bg};--pfg:${s.fg};--pac:${s.ac}`;
+  return `--pbg:${p.bg};--pfg:${p.fg};--pac:${p.bar || (p.nc === "#fff" ? p.fg : p.nc)}`;
+}
+
 function matches(s) {
   return true;
 }
@@ -1302,7 +1309,7 @@ function render() {
     const tile = s => {
       const [c, r] = TILE[s.abbr], got = !!found[s.abbr], past = got && !state.captured[s.abbr];
       return `<button type="button" class="tile ${got ? "got" : ""} ${past ? "past" : ""} ${matches(s) ? "" : "dim"} ${ui.just === s.abbr ? "pop" : ""}"
-        style="grid-column:${c + 1};grid-row:${r + 1};--pbg:${s.bg};--pfg:${s.fg};--pac:${s.ac}"
+        style="grid-column:${c + 1};grid-row:${r + 1};${tileColors(s)}"
         data-tile="${s.abbr}" aria-pressed="${got}" aria-label="${esc(s.name)}${past ? ", found on a past trip: tap to capture for this trip" : got ? ", captured: tap to uncheck" : ": tap to capture"}" title="${esc(s.name)}">${s.abbr}</button>`;
     };
     $("map").innerHTML = STATES.filter(s => !s.ca).map(tile).join("");
