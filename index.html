@@ -209,8 +209,23 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .kpi .v.gold { color: #e0a800; }
 .kpi .v.sm { font-size: 16px; padding-top: 6px; }
 
+/* last-spotted plate (every scoreboard style) */
+.hud[data-style="radar"], .hud[data-style="odometer"] { grid-template-columns: 1fr auto auto auto; }
+.hud-last { position: relative; z-index: 1; display: grid; gap: 6px; justify-items: center; }
+.hl-k { font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.hl-plate { position: relative; z-index: 1; width: clamp(110px, 13vw, 150px); flex: none; }
+.hl-plate .plate { border-radius: 6px; }
+.hl-plate .plate:not(.real) { padding: 4px 5px 3px; } .hl-plate .plate:not(.real) .serial { font-size: 20px; }
+.hl-plate .plate:not(.real) .st, .hl-plate .plate:not(.real) .slogan { font-size: 7px; }
+.hl-empty { aspect-ratio: 2 / 1; border-radius: 6px; border: 1.5px dashed color-mix(in srgb, var(--ink-soft) 60%, transparent); display: grid; place-items: center;
+  font-family: var(--font-display); font-weight: 800; font-size: 26px; color: var(--ink-soft); }
+.hwy .hl-plate { width: 120px; } .hwy-top:has(.hl-plate) { grid-template-columns: auto 1fr auto auto; } .hwy .hl-empty { color: #fff; border-color: rgba(255,255,255,.7); }
+.kpi-last .hl-plate { width: 100%; max-width: 104px; margin-top: 4px; }
+.compact .hl-plate { width: 72px; } .compact .hl-plate .plate:not(.real) .serial { font-size: 12px; } .compact .hl-plate .plate:not(.real) .st, .compact .hl-plate .plate:not(.real) .slogan { display: none; }
+.compact .hl-empty { font-size: 16px; }
+
 /* compact */
-.compact { grid-column: 1; display: grid; grid-template-columns: auto auto 1fr; gap: 18px; align-items: center; min-width: 0; }
+.compact { grid-column: 1; display: grid; grid-template-columns: auto auto auto 1fr; gap: 18px; align-items: center; min-width: 0; }
 .c-h { margin: 0 !important; font-size: clamp(22px, 3vw, 28px) !important; }
 .c-count { font-family: var(--font-hud); font-weight: 700; font-size: 30px; line-height: 1; padding: 6px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--rule)); font-variant-numeric: tabular-nums; }
 .c-count small { font-size: 16px; color: var(--ink-soft); }
@@ -602,16 +617,21 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; -
   .kpi-wrap { gap: 8px; } .kpi-h { font-size: 22px !important; } .kpis { gap: 6px; }
   .kpi { padding: 6px 8px; border-radius: 9px; } .kpi .k { font-size: 8.5px; } .kpi .v { font-size: 20px; } .kpi .v small { font-size: 12px; } .kpi .v.sm { font-size: 12px; padding-top: 4px; }
   .c-h { font-size: 20px !important; } .c-count { font-size: 22px; padding: 4px 9px; } .c-count small { font-size: 13px; }
+  .hud[data-style="radar"], .hud[data-style="odometer"] { grid-template-columns: 1fr auto auto; }
+  .hud-last { justify-self: start; } .hud-last .hl-plate { width: 112px; } .hl-k { font-size: 8.5px; }
+  .hwy .hl-plate { width: 66px; } .hwy-exit { display: none; } .hwy-top:has(.hl-plate) { grid-template-columns: auto 1fr auto; }
+  .hud[data-style="odometer"] .hud-last .hl-plate { width: 92px; }
   /* collapsed: one thin bar */
   .hud.is-mini { padding: 8px 10px 8px 14px; gap: 10px; }
   .hud.is-mini .hud-main { grid-column: 1; grid-row: 1; }
-  .hud.is-mini .compact { grid-template-columns: auto auto 1fr; gap: 10px; }
+  .hud.is-mini .compact { grid-template-columns: auto auto auto 1fr; gap: 10px; }
+  .hud.is-mini .compact .hl-plate { display: none; }
   .hud.is-mini .c-route { grid-column: auto; }
   .hud.is-mini .marks { display: none; }
   .hud.is-mini .c-h { font-size: 17px !important; } .hud.is-mini .c-count { font-size: 17px; padding: 3px 7px; } .hud.is-mini .c-count small { font-size: 11px; }
   .hud.is-mini .road { height: 10px; } .hud.is-mini .road::before { inset: 4px 6px; } .hud.is-mini .road .car { width: 22px; height: 22px; }
   .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .compact { grid-template-columns: auto 1fr; } .c-route { grid-column: 1 / -1; }
+  .compact { grid-template-columns: auto auto auto; } .c-route { grid-column: 1 / -1; }
   .hdr-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hwy { grid-column: 1 / -1; grid-row: 2; }
   .radar { justify-self: start; }
@@ -1243,16 +1263,17 @@ const ROUTE = `<div class="route" aria-hidden="true"><div class="road"><div clas
   <svg class="car" data-car viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity=".5"/><path d="M8 15h11M15 9l6 6-6 6" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div class="marks"><span>START</span><span data-pct>0%</span><span>COAST TO COAST</span></div></div>`;
 const TITLE = `<div class="eyebrow"><span class="blip"></span>Road trip scanner online</div><h1>Plate<span>Hunt</span></h1>`;
+const LAST = `<div class="hud-last"><div class="hl-k">Last spotted</div><div class="hl-plate" data-lastplate></div></div>`;
 const HEADER_HTML = {
-  radar: () => `<div class="hud-main">${TITLE}${ROUTE}</div>
+  radar: () => `<div class="hud-main">${TITLE}${ROUTE}</div>${LAST}
     <div class="radar"><div class="sweep"></div><div class="pulse"></div>
       <div class="tally"><span class="num" data-n>0</span><span class="of"> / <span data-total></span></span><span class="lbl" data-left></span></div></div>`,
-  odometer: () => `<div class="hud-main">${TITLE}${ROUTE}</div>
+  odometer: () => `<div class="hud-main">${TITLE}${ROUTE}</div>${LAST}
     <div class="odo"><div class="odo-lbl">Plates found</div><div class="odo-digits" data-odo></div>
       <div class="odo-sub"><span>of <b data-total></b></span><span data-left></span></div></div>`,
   sign: () => `<div class="hwy"><div class="hwy-in">
       <div class="hwy-top"><span class="hwy-shield"><b data-n>0</b></span><div><div class="hwy-name">Plate Hunt</div><div class="hwy-sub">Plates found · of <span data-total></span></div></div>
-        <div class="hwy-exit">NEXT<b data-next></b>PLATES</div></div>
+        <div class="hwy-exit">NEXT<b data-next></b>PLATES</div><div class="hl-plate" data-lastplate></div></div>
       <div class="hwy-rows"><div><span>Still out there</span><b data-leftn></b></div><div><span>Complete</span><b data-pct>0%</b></div></div>
       ${ROUTE}</div></div>`,
   kpi: () => `<div class="hud-main kpi-wrap"><div class="kpi-title"><span class="blip"></span><h1 class="kpi-h">Plate<span>Hunt</span></h1></div>
@@ -1262,10 +1283,10 @@ const HEADER_HTML = {
         <div class="kpi"><div class="k">Complete</div><div class="v" data-pct>0%</div></div>
         <div class="kpi"><div class="k">Quiz stars</div><div class="v gold" data-stars></div></div>
         <div class="kpi"><div class="k">Rare finds</div><div class="v" data-rare></div></div>
-        <div class="kpi"><div class="k">Last spotted</div><div class="v sm" data-last></div></div>
+        <div class="kpi kpi-last"><div class="k">Last spotted</div><div class="hl-plate" data-lastplate></div></div>
       </div>${ROUTE}</div>`,
   compact: () => `<div class="hud-main compact"><h1 class="c-h">Plate<span>Hunt</span></h1>
-      <div class="c-count"><span data-n>0</span><small>/<span data-total></span></small></div>
+      <div class="c-count"><span data-n>0</span><small>/<span data-total></span></small></div><div class="hl-plate" data-lastplate></div>
       <div class="c-route">${ROUTE}</div></div>`,
 };
 let shownHeader = null;
@@ -1288,7 +1309,12 @@ function renderHeader(n, total, capList) {
   set("[data-next]", total - n);
   set("[data-stars]", "★ " + Object.keys(state.stars).length);
   set("[data-rare]", ["AK", "HI", "NU", "NT", "YT"].filter(a => capList.includes(a)).length);
-  set("[data-last]", capList.length ? BY[capList[0]].name : "None yet");
+  const last = capList[0], lk = (last || "") + ui.pstyle;
+  q("[data-lastplate]").forEach(el => {
+    if (el.dataset.k === lk) return;
+    el.dataset.k = lk; el.title = last ? `Last spotted: ${BY[last].name}` : "No plates spotted yet";
+    el.innerHTML = last ? plateHTML(BY[last], true) : `<div class="hl-empty">?</div>`;
+  });
   q("[data-fill]").forEach(el => el.style.width = pct + "%");
   q("[data-car]").forEach(el => el.style.left = `calc(15px + (100% - 30px) * ${n / total})`);
   q("[data-odo]").forEach(el => {
