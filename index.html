@@ -479,6 +479,12 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; -
 .dlg-body:focus { outline: none; }
 .panel { background: color-mix(in srgb, var(--ground-2) 55%, transparent); border: 1px solid var(--rule); border-radius: 16px; padding: 14px 16px; position: relative; }
 .panel-t { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; display: flex; justify-content: space-between; gap: 8px; }
+.rp-panel { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 14px; align-items: center; }
+.rp-big .plate { width: 100%; max-width: 360px; margin: 0 auto; }
+.rp-panel .rp-wide { grid-column: 1 / -1; }
+.rp-fmt { font-family: var(--font-display); font-weight: 800; letter-spacing: .05em; }
+.rp-slog { font-size: 15px; }
+@media (max-width: 560px) { .rp-panel { grid-template-columns: 1fr; } }
 .panel-t small { color: var(--ink-soft); letter-spacing: .06em; font-size: 10.5px; }
 .top-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 14px; }
 .shape-box { display: flex; flex-direction: column; gap: 8px; }
@@ -1120,6 +1126,20 @@ function whereSVG(abbr) {
     </svg>
     <div class="map-cap">Pink dot = ${abbr === "DC" ? "the U.S. Capitol" : `the capital, ${esc(capital)}`}</div>`;
 }
+// "License plate" panel: the real current standard plate, large, with its design facts
+function realPanelHTML(s) {
+  const p = REAL_PLATES[s.abbr];
+  if (!p) return "";
+  const slogan = [p.top, p.bot].filter(Boolean).join(" · ") || "None";
+  const stat = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  return `<div class="panel"><p class="panel-t">License plate <small>standard design, 2026</small></p>
+    <div class="rp-panel"><div class="rp-big">${realPlateHTML(s, "", "")}</div>
+      <div class="stats">
+        ${stat("In use since", p.yr)}
+        ${stat("Serial style", `<span class="rp-fmt">${esc(p.ser.replace("*", " "))}</span>`)}
+        <div class="stat rp-wide"><div class="k">Printed on it</div><div class="v rp-slog">${esc(slogan)}</div></div>
+      </div></div></div>`;
+}
 function openInfo(abbr) {
   const s = BY[abbr], [capital, city, pop, bird, facts] = INFO[abbr], got = !!state.captured[abbr];
   const [food, people, animal, flower, tree, spots] = LEARN[abbr] || ["", [], "", "", "", []];
@@ -1159,6 +1179,7 @@ function openInfo(abbr) {
           ${stat("Pro teams", `${totalTeams} <small>${totalTeams ? leagues.filter(l => l[1].length).map(l => l[0]).join(" · ") : "none"}</small>`)}
         </div>
       </div>
+      ${realPanelHTML(s)}
       <div class="panel quiz" data-abbr="${abbr}">${quizHTML(abbr)}</div>
       <div class="panel"><p class="panel-t">Official symbols</p>
         <div class="sym-grid">${syms.map(([ic, k, v]) => `<div class="sym"><div class="k">${ICON[ic]}${k}</div><div class="v">${esc(v)}</div></div>`).join("")}</div>
