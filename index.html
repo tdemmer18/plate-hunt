@@ -957,8 +957,8 @@ ui.show = "all";      // plates grid: "all" | "left" (only the ones not found ye
 try { if (localStorage.getItem("plate-hunt-show") === "left") ui.show = "left"; } catch (e) {}
 ui.scope = "trip";    // what counts as found: "trip" (this trip) | "all" (this trip plus every logged trip)
 try { if (localStorage.getItem("plate-hunt-scope") === "all") ui.scope = "all"; } catch (e) {}
-ui.pstyle = "classic";   // plate look: "classic" | "real"
-try { if (localStorage.getItem("plate-hunt-pstyle") === "real") ui.pstyle = "real"; } catch (e) {}
+ui.pstyle = "real";   // plate look: "real" (default) | "classic"
+try { if (localStorage.getItem("plate-hunt-pstyle") === "classic") ui.pstyle = "classic"; } catch (e) {}
 ui.tap = "capture";   // what tapping an uncaptured plate does: "capture" | "details"
 try { if (localStorage.getItem("plate-hunt-tap") === "details") ui.tap = "details"; } catch (e) {}
 try { ui.cols = localStorage.getItem("plate-hunt-cols") === "3" ? 3 : 4; ui.home = localStorage.getItem("plate-hunt-home") || ""; } catch (e) {}
