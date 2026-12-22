@@ -407,6 +407,20 @@ body.cols-3 .plate .st { font-size: 12.5px; } body.cols-3 .plate .slogan { font-
 .trip-bar.idle .tb-name { color: var(--ink-soft); }
 .new-dlg { width: min(460px, calc(100% - 32px)); }
 .new-dlg form { display: contents; }
+/* trip complete summary */
+.done-dlg { width: min(720px, calc(100% - 32px)); }
+.done-dlg .dlg-head { grid-template-columns: 1fr auto; }
+.done-sub { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+.done-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.done-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; }
+.done-grid .dp { position: relative; }
+.done-grid .plate { border-radius: 7px; }
+.done-grid .plate:not(.real) { padding: 5px 6px 4px; }
+.done-grid .plate:not(.real) .serial { font-size: clamp(14px, 3vw, 22px); }
+.done-grid .plate:not(.real) .st, .done-grid .plate:not(.real) .slogan { font-size: 7px; }
+.done-grid .new-tag { position: absolute; top: -7px; right: -5px; z-index: 2; font-family: var(--font-mono); font-size: 9px; font-weight: 700; letter-spacing: .08em; padding: 2px 5px; border-radius: 6px; background: #ffc83d; color: #4a3300; }
+.done-grid .dp-t { font-size: 10.5px; color: var(--ink-soft); text-align: center; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 560px) { .done-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .done-stats .stat .v { font-size: 16px; } }
 .new-dlg .dlg-head { grid-template-columns: 1fr auto; }
 .new-lbl { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: -12px; }
 .new-in { font: inherit; font-size: 17px; color: var(--ink); background: var(--card-solid); border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; width: 100%; box-sizing: border-box; }
@@ -688,6 +702,7 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; -
     <div class="dlg-foot"><button type="button" class="btn" data-close-new>Cancel</button><button type="submit" class="btn go" id="newGo">Start trip</button></div>
   </form>
 </dialog>
+<dialog class="info-dlg done-dlg" id="doneDlg" aria-labelledby="doneTitle"></dialog>
 <dialog class="info-dlg set-dlg" id="setDlg" aria-labelledby="setTitle">
   <div class="dlg-head set-head"><div><div class="kicker">System</div><h2 id="setTitle">Settings</h2></div><button type="button" class="dlg-x" data-close-set aria-label="Close">&times;</button></div>
   <div class="dlg-body" tabindex="-1" autofocus>
@@ -1527,6 +1542,27 @@ function completeTrip() {
   state.captured = {}; state.tripStart = null; state.trip = null; confirmComplete = false;
   return place;
 }
+// Trip complete summary: every plate found on the trip, in the order spotted
+function openDone(t, caps, before, place) {
+  const list = t.plates.filter(a => BY[a]).sort((a, b) => caps[a] - caps[b]);
+  const total = 51 + (ui.canada || list.some(a => BY[a].ca) ? CANADA.length : 0);
+  const fresh = list.filter(a => !before[a]);
+  const time = ts => new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
+  const stat = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  $("doneDlg").innerHTML = `
+    <div class="dlg-head"><div><div class="kicker">Trip complete</div><h2 id="doneTitle">${esc(t.name)}</h2><div class="done-sub">${dateRange(t.start, t.end)}</div></div>
+      <button type="button" class="dlg-x" data-close-done aria-label="Close">&times;</button></div>
+    <div class="dlg-body">
+      <div class="done-stats">
+        ${stat("Plates", `${list.length} <small>of ${total}</small>`)}
+        ${stat("Standings", `#${place} <small>of ${state.history.length}</small>`)}
+        ${stat("First time", `${fresh.length} <small>${fresh.length === 1 ? "plate" : "plates"}</small>`)}
+      </div>
+      <div class="done-grid">${list.map(a => `<div class="dp">${plateHTML(BY[a], true)}${fresh.includes(a) ? '<span class="new-tag">NEW</span>' : ""}<div class="dp-t">${esc(BY[a].name)} · ${time(caps[a])}</div></div>`).join("")}</div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn" data-done-new>Start next trip</button><button type="button" class="btn go" data-close-done>Done</button></div>`;
+  $("doneDlg").showModal();
+}
 function openNewTrip() {
   const n = Object.keys(state.captured).length, t = state.trip;
   $("newNote").textContent = t && n
@@ -1550,10 +1586,14 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-complete]")) { confirmComplete = true; renderTripBar(); return; }
   if (e.target.closest("[data-complete-no]")) { confirmComplete = false; renderTripBar(); return; }
   if (e.target.closest("[data-complete-yes]")) {
-    const name = state.trip.name, place = completeTrip();
+    const before = Object.fromEntries(state.history.flatMap(h => h.plates).map(x => [x, 1])), cur = currentTrip(), caps = { ...state.captured }, name = state.trip.name, place = completeTrip();
     save(); render(); renderTrips();
-    toast(place ? `"${name}" complete · logged in place #${place}. Tap + to start the next one.` : `"${name}" ended. Tap + to start the next one.`);
+    if (place) openDone(cur, caps, before, place);
+    else toast(`"${name}" ended. Tap + to start the next one.`);
+    return;
   }
+  if (e.target.closest("[data-close-done]") || e.target === $("doneDlg")) { $("doneDlg").close(); return; }
+  if (e.target.closest("[data-done-new]")) { $("doneDlg").close(); openNewTrip(); return; }
 });
 
 // ---------- Theme: Auto (follows the iPad), Light or Dark, chosen in Settings ----------
